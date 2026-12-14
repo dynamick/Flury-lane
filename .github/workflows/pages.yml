@@ -22,16 +22,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
-          cache: "npm"
+          node-version: "24"
+          package-manager-cache: false
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: Build playable game for /play/ subpath
         run: npx vite build --base=./
@@ -42,6 +47,7 @@ jobs:
           cp -r docs/* _site/
           cp docs/.nojekyll _site/.nojekyll
           cp -r dist/* _site/play/
+          rm -rf _site/play/site
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
