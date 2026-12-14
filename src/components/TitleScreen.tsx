@@ -19,8 +19,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-6 sm:p-10">
-      {/* Top Row: Quiet Sound Toggle */}
-      <div className="flex items-start justify-end">
+      {/* Top Row: Quiet Minisite Preview Link & Sound Toggle */}
+      <div className="flex items-start justify-end gap-2.5">
+        <a
+          href={typeof window !== 'undefined' && window.location.pathname.includes('/play') ? '../' : './site/index.html'}
+          className="cozy-btn pointer-events-auto flex h-11 items-center rounded-xl bg-[#FAF5EE]/95 px-4 text-xs font-bold text-[#3A312B] shadow-[0_3px_0_#C9BBA9,0_8px_20px_rgba(58,49,43,0.14)] border border-[#E4D8C8] whitespace-nowrap"
+        >
+          Minisito
+        </a>
         <button
           type="button"
           onClick={onToggleMute}

@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flurry Lane — Gioco 3D Isometrico Spazzaneve</title>
+    <meta
+      name="description"
+      content="Spala la neve in un quartiere 3D isometrico accogliente: cumuli scolpiti in tempo reale, moltiplicatori combo fino a 10×, potenziamenti nel garage e audio synth procedurale."
+    />
+    <meta property="og:title" content="Flurry Lane — Gioco 3D Isometrico Spazzaneve" />
+    <meta
+      property="og:description"
+      content="Libera strade in porfido e mattoni caldi, concatena combo fino a 10× e potenzia il tuo spazzaneve nel Garage."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./assets/hero-crossing.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="./assets/hero-crossing.jpg" />
+    <link rel="icon" href="./assets/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --canvas: #faf5ee;
+        --surface: #f2e9de;
+        --surface-elevated: #fffdf9;
+        --ink: #3a312b;
+        --ink-muted: #6c5e52;
+        --ink-soft: #8a7a6c;
+        --line: #e4d8c8;
+        --coral: #e56b3e;
+        --coral-deep: #b84922;
+        --sky: #3a7ea5;
+        --sky-deep: #295d7a;
+        --gold: #c98118;
+        --mint: #3f8455;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      h1,
+      h2,
+      h3,
+      .font-display {
+        font-family: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* Top Bar Contract: strictly 3 zones separated cleanly */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(250, 245, 238, 0.94);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        height: 68px;
+      }
+
+      .brand {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--ink);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      nav a {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding-bottom: 2px;
+        border-bottom: 2px solid transparent;
+        transition: color 140ms ease, border-color 140ms ease;
+      }
+
+      nav a:hover {
+        color: var(--ink);
+        border-bottom-color: var(--coral);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 12px;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 0.95rem;
+        border: none;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn:active {
+        transform: translateY(1px) scale(0.985);
+      }
+
+      .btn-primary {
+        background: var(--coral);
+        color: #fffdf9;
+        box-shadow: 0 3px 0 var(--coral-deep);
+      }
+
+      .btn-primary:hover {
+        background: #ec7548;
+      }
+
+      .btn-secondary {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 3px 0 #cfc0ae;
+      }
+
+      .btn-secondary:hover {
+        background: #eae0d2;
+      }
+
+      /* Hero */
+      .hero {
+        padding: 64px 0 72px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.22fr;
+        gap: 48px;
+        align-items: center;
+      }
+
+      .hero-lockup {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .hero h1 {
+        font-size: clamp(2.25rem, 4.1vw, 3.5rem);
+        line-height: 1.08;
+        color: var(--ink);
+        text-wrap: balance;
+      }
+
+      .hero-lead {
+        margin: 18px 0 28px;
+        font-size: 1.05rem;
+        color: var(--ink-muted);
+        max-width: 52ch;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .meta-line {
+        margin-top: 22px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--ink-soft);
+      }
+
+      .media-frame {
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: 0 18px 40px rgba(58, 49, 43, 0.12);
+      }
+
+      .media-frame img {
+        width: 100%;
+        height: auto;
+        object-fit: cover;
+      }
+
+      /* Sections */
+      section {
+        padding: 76px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .section-head {
+        max-width: 680px;
+        margin-bottom: 40px;
+      }
+
+      .section-head h2 {
+        font-size: clamp(1.75rem, 3vw, 2.35rem);
+        line-height: 1.15;
+        text-wrap: balance;
+      }
+
+      .section-head p {
+        margin: 10px 0 0;
+        color: var(--ink-muted);
+        font-size: 0.98rem;
+      }
+
+      /* Asymmetric 2-column mechanics */
+      .split-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 48px;
+        align-items: center;
+      }
+
+      .feature-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .feature-item {
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .feature-item:first-child {
+        border-top: none;
+        padding-top: 0;
+      }
+
+      .feature-item h3 {
+        font-size: 1.18rem;
+        color: var(--ink);
+      }
+
+      .feature-item p {
+        margin: 6px 0 0;
+        font-size: 0.94rem;
+        color: var(--ink-muted);
+      }
+
+      /* Combo strip */
+      .combo-strip {
+        margin-top: 44px;
+        padding-top: 28px;
+        border-top: 1px solid var(--line);
+      }
+
+      .combo-strip-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .combo-strip-title h3 {
+        font-size: 1.15rem;
+      }
+
+      .combo-strip-title span {
+        font-size: 0.85rem;
+        color: var(--ink-soft);
+      }
+
+      .combo-tiers {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 10px;
+      }
+
+      .tier-cell {
+        background: var(--surface-elevated);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 10px;
+        text-align: center;
+      }
+
+      .tier-mult {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--coral);
+      }
+
+      .tier-req {
+        margin-top: 2px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--ink-soft);
+      }
+
+      /* Districts Bento */
+      .districts-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+      }
+
+      .district-card {
+        background: var(--surface-elevated);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .district-index {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--sky);
+      }
+
+      .district-card h3 {
+        font-size: 1.3rem;
+        margin-top: 4px;
+      }
+
+      .district-card p {
+        margin: 8px 0 0;
+        font-size: 0.92rem;
+        color: var(--ink-muted);
+      }
+
+      .district-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .stat-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--ink-soft);
+      }
+
+      .stat-val {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* Interactive Garage Explorer */
+      .garage-panel {
+        background: var(--surface-elevated);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        padding: 24px 26px;
+      }
+
+      .upgrade-row {
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .upgrade-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .upgrade-row:first-child {
+        padding-top: 0;
+      }
+
+      .upgrade-name {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      .upgrade-stat {
+        margin-left: 8px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--sky);
+      }
+
+      .upgrade-desc {
+        margin: 2px 0 8px;
+        font-size: 0.84rem;
+        color: var(--ink-muted);
+      }
+
+      .pips {
+        display: flex;
+        gap: 6px;
+      }
+
+      .pip {
+        width: 24px;
+        height: 8px;
+        border-radius: 99px;
+        background: #e5dacd;
+      }
+
+      .pip.filled {
+        background: var(--coral);
+      }
+
+      .lvl-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 0.8rem;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 140ms ease, transform 140ms ease;
+      }
+
+      .lvl-btn:hover {
+        background: #e8ddd0;
+        transform: translateY(-1px);
+      }
+
+      /* Interactive Synth Soundboard & Live Procedural Textures */
+      .resources-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 40px;
+        align-items: start;
+      }
+
+      .soundboard {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .sound-btn {
+        text-align: left;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--surface-elevated);
+        cursor: pointer;
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms ease, background-color 140ms ease;
+      }
+
+      .sound-btn:hover {
+        border-color: var(--coral);
+        background: #fff9f2;
+        transform: translateY(-1px);
+      }
+
+      .sound-btn:active {
+        transform: translateY(1px) scale(0.99);
+      }
+
+      .sound-title {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sound-meta {
+        margin-top: 3px;
+        font-size: 0.8rem;
+        color: var(--ink-soft);
+      }
+
+      .textures-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .tex-card {
+        background: var(--surface-elevated);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .tex-card canvas {
+        display: block;
+        width: 100%;
+        height: 112px;
+        object-fit: cover;
+      }
+
+      .tex-caption {
+        padding: 10px 12px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .tex-caption strong {
+        font-family: "Fredoka", sans-serif;
+        font-size: 0.92rem;
+      }
+
+      .tex-caption span {
+        font-size: 0.75rem;
+        color: var(--ink-soft);
+      }
+
+      /* Controls table */
+      .controls-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+
+      .control-cell {
+        padding: 18px 20px;
+        border-radius: 16px;
+        background: var(--surface-elevated);
+        border: 1px solid var(--line);
+      }
+
+      .kbd-line {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--coral-deep);
+      }
+
+      .control-cell p {
+        margin: 5px 0 0;
+        font-size: 0.88rem;
+        color: var(--ink-muted);
+      }
+
+      /* CTA band & quiet footer */
+      .cta-band {
+        padding: 64px 0;
+        text-align: center;
+      }
+
+      .cta-band h2 {
+        font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+        text-wrap: balance;
+      }
+
+      .cta-band p {
+        margin: 10px auto 26px;
+        max-width: 54ch;
+        color: var(--ink-muted);
+      }
+
+      footer {
+        padding: 28px 0 40px;
+        border-top: 1px solid var(--line);
+        font-size: 0.84rem;
+        color: var(--ink-soft);
+      }
+
+      .footer-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      @media (max-width: 960px) {
+        .hero-grid,
+        .split-grid,
+        .resources-grid,
+        .districts-grid,
+        .controls-grid {
+          grid-template-columns: 1fr;
+        }
+        .combo-tiers {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        nav {
+          display: none;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .soundboard,
+        .textures-grid {
+          grid-template-columns: 1fr;
+        }
+        .combo-tiers {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap topbar">
+        <a href="#top" class="brand">Flurry Lane</a>
+        <nav aria-label="Navigazione principale">
+          <a href="#meccaniche">Meccaniche</a>
+          <a href="#quartieri">Quartieri</a>
+          <a href="#garage">Garage</a>
+          <a href="#risorse">Audio &amp; Texture</a>
+        </nav>
+        <a id="nav-play-cta" href="./play/" class="btn btn-primary">Gioca ora</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <div class="hero-lockup">
+              <svg
+                width="52"
+                height="52"
+                viewBox="0 0 60 60"
+                role="img"
+                aria-label="Emblema Flurry Lane"
+              >
+                <rect x="0" y="0" width="60" height="60" rx="16" fill="#E56B3E" />
+                <rect x="0" y="50" width="60" height="10" rx="5" fill="#C4532A" />
+                <path
+                  d="M14 40 C16 25, 25 19, 39 19 L46 21 C38 25, 34 31, 35 42 Z"
+                  fill="#F7C252"
+                />
+                <path d="M12 41 L38 41" stroke="#3A312B" stroke-width="3.5" stroke-linecap="round" />
+                <circle cx="44" cy="14" r="3" fill="#FFF8EE" />
+                <circle cx="50" cy="24" r="2.2" fill="#FFF8EE" opacity="0.9" />
+                <circle cx="22" cy="14" r="2.2" fill="#FFF8EE" opacity="0.85" />
+              </svg>
+              <span class="font-display" style="font-size: 1.05rem; color: var(--ink-muted)">
+                Gioco 3D Isometrico WebGL
+              </span>
+            </div>
+
+            <h1>Spala la neve nel quartiere più accogliente in 3D</h1>
+            <p class="hero-lead">
+              Mettiti alla guida di un piccolo spazzaneve tra strade in porfido, case in mattoni
+              terracotta e lanterne calde al tramonto. Scolpisci la neve in tempo reale, concatena
+              combo fino a 10× e potenzia il tuo mezzo nel Garage.
+            </p>
+
+            <div class="hero-actions">
+              <a id="hero-play-cta" href="./play/" class="btn btn-primary">Avvia Flurry Lane</a>
+              <a href="#risorse" class="btn btn-secondary">Prova il Synth Audio</a>
+            </div>
+
+            <div class="meta-line tabular">
+              <span>Three.js 3D PBR</span>
+              <span aria-hidden="true">·</span>
+              <span>Guida isometrica 45°</span>
+              <span aria-hidden="true">·</span>
+              <span>5 Potenziamenti</span>
+              <span aria-hidden="true">·</span>
+              <span>Audio Web Audio procedurale</span>
+            </div>
+          </div>
+
+          <figure class="media-frame" style="margin: 0">
+            <img
+              src="./assets/hero-crossing.jpg"
+              alt="Lo spazzaneve corallo di Flurry Lane mentre libera l'incrocio di Maple Cobble Crossing"
+              width="1280"
+              height="720"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- 01. Meccaniche di Gioco -->
+      <section id="meccaniche">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>01. Meccaniche tattili e guida isometrica a 45°</h2>
+            <p>
+              Ogni passata abbassa fisicamente il manto nevoso e solleva morbidi argini laterali,
+              rivelando l'asfalto, le strisce pedonali e i sampietrini sottostanti.
+            </p>
+          </div>
+
+          <div class="split-grid">
+            <figure class="media-frame" style="margin: 0">
+              <img
+                src="./assets/lantern-square.jpg"
+                alt="Lantern Park Square con cumuli di neve, tazza di cioccolata calda e lampioni accesi"
+                width="1024"
+                height="768"
+              />
+            </figure>
+
+            <div class="feature-list">
+              <div class="feature-item">
+                <h3>Manto nevoso dinamico 76×76</h3>
+                <p>
+                  Una griglia 3D ad alta risoluzione si deforma in tempo reale sotto la lama curva:
+                  la neve viene compressa, respinta ai bordi della carreggiata e spruzzata in
+                  particelle 3D soffice su entrambi i lati.
+                </p>
+              </div>
+              <div class="feature-item">
+                <h3>Sterzata isometrica allineata alle vie</h3>
+                <p>
+                  Le frecce direzionali e i tasti WASD seguono direttamente gli assi stradali
+                  ruotati di 45° nella prospettiva isometrica, con supporto completo al trascinamento
+                  con mouse o touch e rotazione telecamera Q/E.
+                </p>
+              </div>
+              <div class="feature-item">
+                <h3>Cumuli profondi e Cioccolata Calda</h3>
+                <p>
+                  Sfonda i cumuli di neve profonda con breve hitstop e camera shake per monete extra,
+                  oppure raccogli le tazze fumanti di cioccolata calda per ricaricare al 100% il
+                  Turbo Sale e aggiungere 8 secondi al turno.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Exact Combo Tiers from src/game/engine.ts -->
+          <div class="combo-strip">
+            <div class="combo-strip-title">
+              <h3>Scala dei Moltiplicatori Combo</h3>
+              <span>Ogni cella spalata ricarica la finestra combo e alza la melodia pentatonica</span>
+            </div>
+            <div class="combo-tiers tabular">
+              <div class="tier-cell">
+                <div class="tier-mult">1×</div>
+                <div class="tier-req">Base</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">2×</div>
+                <div class="tier-req">16+ celle</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">3×</div>
+                <div class="tier-req">45+ celle</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">4×</div>
+                <div class="tier-req">85+ celle</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">5×</div>
+                <div class="tier-req">140+ celle</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">6×</div>
+                <div class="tier-req">210+ celle</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">8×</div>
+                <div class="tier-req">300+ celle</div>
+              </div>
+              <div class="tier-cell">
+                <div class="tier-mult">10×</div>
+                <div class="tier-req">420+ celle</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. Quartieri -->
+      <section id="quartieri">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>02. I Quartieri di Flurry Lane</h2>
+            <p>
+              Raggiungi l'85% di pulizia per sbloccare il quartiere successivo oppure punta al 98%
+              per il premio Strada Impeccabile. Dal quarto turno in poi iniziano i cicli invernali
+              infiniti con bonus monete crescenti.
+            </p>
+          </div>
+
+          <div class="districts-grid">
+            <article class="district-card">
+              <div>
+                <div class="district-index">Quartiere 01</div>
+                <h3>Maple Cobble Crossing</h3>
+                <p>
+                  Un incrocio accogliente con marciapiedi arrotondati in porfido, panchine in legno
+                  di cedro, parchi angolari e 4 villette con camini fumanti.
+                </p>
+              </div>
+              <div class="district-stats tabular">
+                <div>
+                  <div class="stat-label">Turno</div>
+                  <div class="stat-val">100s</div>
+                </div>
+                <div>
+                  <div class="stat-label">Obiettivo</div>
+                  <div class="stat-val">85%</div>
+                </div>
+                <div>
+                  <div class="stat-label">Cumuli</div>
+                  <div class="stat-val">6</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="district-card">
+              <div>
+                <div class="district-index">Quartiere 02</div>
+                <h3>Lantern Park Square</h3>
+                <p>
+                  Un anello stradale continuo perfetto per concatenare combo lunghe attorno al
+                  padiglione caffè centrale illuminato da quattro lanterne in ferro battuto.
+                </p>
+              </div>
+              <div class="district-stats tabular">
+                <div>
+                  <div class="stat-label">Turno</div>
+                  <div class="stat-val">105s</div>
+                </div>
+                <div>
+                  <div class="stat-label">Obiettivo</div>
+                  <div class="stat-val">85%</div>
+                </div>
+                <div>
+                  <div class="stat-label">Cumuli</div>
+                  <div class="stat-val">7</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="district-card">
+              <div>
+                <div class="district-index">Quartiere 03</div>
+                <h3>Terracotta Promenade</h3>
+                <p>
+                  Ampia piazza centrale in porfido collegata a quattro viali innevati, fioriere in
+                  terracotta e otto cumuli profondi ad alta resa di monete.
+                </p>
+              </div>
+              <div class="district-stats tabular">
+                <div>
+                  <div class="stat-label">Turno</div>
+                  <div class="stat-val">110s</div>
+                </div>
+                <div>
+                  <div class="stat-label">Obiettivo</div>
+                  <div class="stat-val">85%</div>
+                </div>
+                <div>
+                  <div class="stat-label">Cumuli</div>
+                  <div class="stat-val">8</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. Garage & Potenziamenti -->
+      <section id="garage">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>03. Il Garage: 5 potenziamenti fisici e visivi</h2>
+            <p>
+              Ogni miglioramento trasforma anche il modello 3D dello spazzaneve: la lama si allarga,
+              compaiono i doppi scarichi cromati e il bordo in rame si illumina di calore. Clicca i
+              livelli qui sotto per esplorare i valori reali di gioco.
+            </p>
+          </div>
+
+          <div class="split-grid">
+            <div class="garage-panel" id="garage-explorer"></div>
+
+            <figure class="media-frame" style="margin: 0">
+              <img
+                src="./assets/garage-plow.jpg"
+                alt="Spazzaneve potenziato con lama ampia riscaldata in rame, doppi scarichi cromati e tramoggia sale"
+                width="1024"
+                height="768"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. Risorse Procedurali Reali del Gioco -->
+      <section id="risorse">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>04. Risorse procedurali prese direttamente dal gioco</h2>
+            <p>
+              Flurry Lane genera il 100% di audio e texture in tempo reale senza file MP3 o immagini
+              esterne. Qui puoi ascoltare gli stessi synth Web Audio e osservare le stesse texture
+              Canvas disegnate dal motore di gioco.
+            </p>
+          </div>
+
+          <div class="resources-grid">
+            <div>
+              <h3 style="margin-bottom: 14px; font-size: 1.2rem">
+                Synth Soundboard dal vivo (Web Audio API)
+              </h3>
+              <div class="soundboard">
+                <button type="button" class="sound-btn" data-sfx="pluck">
+                  <div class="sound-title">
+                    <span>Pluck Neve (Marimba)</span>
+                    <span class="tabular" id="pluck-note" style="font-size: 0.8rem; color: var(--coral)">C4</span>
+                  </div>
+                  <div class="sound-meta">Scala pentatonica che sale con la combo</div>
+                </button>
+
+                <button type="button" class="sound-btn" data-sfx="combo">
+                  <div class="sound-title">
+                    <span>Combo Tier Up</span>
+                    <span style="font-size: 0.8rem; color: var(--gold)">Arpeggio</span>
+                  </div>
+                  <div class="sound-meta">Campanelli armonici al nuovo moltiplicatore</div>
+                </button>
+
+                <button type="button" class="sound-btn" data-sfx="drift">
+                  <div class="sound-title">
+                    <span>Schianto Cumulo</span>
+                    <span style="font-size: 0.8rem; color: var(--sky)">Sub + Chime</span>
+                  </div>
+                  <div class="sound-meta">Basso caldo e scintillio cristallino</div>
+                </button>
+
+                <button type="button" class="sound-btn" data-sfx="cocoa">
+                  <div class="sound-title">
+                    <span>Cioccolata Calda</span>
+                    <span style="font-size: 0.8rem; color: var(--coral)">4 Note</span>
+                  </div>
+                  <div class="sound-meta">Accordo brillante per ricarica Turbo</div>
+                </button>
+
+                <button type="button" class="sound-btn" data-sfx="boost">
+                  <div class="sound-title">
+                    <span>Turbo Sale</span>
+                    <span style="font-size: 0.8rem; color: var(--gold)">Filter Sweep</span>
+                  </div>
+                  <div class="sound-meta">Slancio risonante del diffusore caldo</div>
+                </button>
+
+                <button type="button" class="sound-btn" data-sfx="fanfare">
+                  <div class="sound-title">
+                    <span>Quartiere Pulito</span>
+                    <span style="font-size: 0.8rem; color: var(--mint)">Cmaj9</span>
+                  </div>
+                  <div class="sound-meta">Fanfara acustica a 6 voci di fine turno</div>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="margin-bottom: 14px; font-size: 1.2rem">
+                Texture procedurali dal motore 3D
+              </h3>
+              <div class="textures-grid">
+                <div class="tex-card">
+                  <canvas id="tex-cobble" width="256" height="160"></canvas>
+                  <div class="tex-caption">
+                    <strong>Porfido Marciapiede</strong>
+                    <span>Canvas 512px</span>
+                  </div>
+                </div>
+                <div class="tex-card">
+                  <canvas id="tex-brick" width="256" height="160"></canvas>
+                  <div class="tex-caption">
+                    <strong>Mattoni Terracotta</strong>
+                    <span>Canvas 256px</span>
+                  </div>
+                </div>
+                <div class="tex-card">
+                  <canvas id="tex-wood" width="256" height="160"></canvas>
+                  <div class="tex-caption">
+                    <strong>Legno Panchine</strong>
+                    <span>Canvas 256px</span>
+                  </div>
+                </div>
+                <div class="tex-card">
+                  <canvas id="tex-asphalt" width="256" height="160"></canvas>
+                  <div class="tex-caption">
+                    <strong>Asfalto Urbano</strong>
+                    <span>Canvas 512px</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. Comandi -->
+      <section id="comandi">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>05. Comandi immediati</h2>
+            <p>
+              Progettato per tastiera, mouse e dispositivi touch, con salvataggio automatico dei
+              progressi e dei potenziamenti nel browser.
+            </p>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-cell">
+              <div class="kbd-line">Frecce / WASD · Trascina</div>
+              <p>Guida lo spazzaneve lungo gli assi isometrici a 45° o sterza verso il cursore.</p>
+            </div>
+            <div class="control-cell">
+              <div class="kbd-line">Spazio / Shift</div>
+              <p>Attiva il Turbo Sale per accelerare e sciogliere una scia extra dietro il mezzo.</p>
+            </div>
+            <div class="control-cell">
+              <div class="kbd-line">U · Q / E · M · Esc</div>
+              <p>Apri il Garage, ruota la telecamera di 90°, silenzia il synth o metti in pausa.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA -->
+      <div class="cta-band">
+        <div class="wrap">
+          <h2>Pronto a liberare Maple Cobble Crossing?</h2>
+          <p>
+            Avvia subito Flurry Lane nel browser: nessuna installazione richiesta, 60fps in WebGL e
+            progressi salvati in locale.
+          </p>
+          <a id="footer-play-cta" href="./play/" class="btn btn-primary">Gioca a Flurry Lane</a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap footer-row">
+        <span class="font-display" style="font-weight: 700; color: var(--ink)">Flurry Lane</span>
+        <span>Minisito GitHub Pages · Three.js · Web Audio API · React &amp; TypeScript</span>
+      </div>
+    </footer>
+
+    <script>
+      // 1. Smart Play Link: if previewed under /site/ inside dev app, link directly back to /
+      (function configurePlayLinks() {
+        const isLocalPreview = window.location.pathname.includes('/site');
+        const target = isLocalPreview ? '/' : './play/';
+        ['nav-play-cta', 'hero-play-cta', 'footer-play-cta'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.setAttribute('href', target);
+        });
+      })();
+
+      // 2. Interactive Garage Upgrade Explorer (exact formulas from src/game/types.ts)
+      (function initGarageExplorer() {
+        const upgrades = [
+          {
+            id: 'bladeWidth',
+            name: 'Wide Plow Blade',
+            desc: 'Allarga fisicamente la lama 3D e la fascia di neve pulita.',
+            baseCost: 85,
+            mult: 1.75,
+            stat: (lvl) => `${(1.85 + lvl * 0.34).toFixed(1)}m lama`,
+          },
+          {
+            id: 'engine',
+            name: 'Cozy V6 Engine',
+            desc: 'Velocità di crociera più alta, curve reattive e scarichi cromati.',
+            baseCost: 95,
+            mult: 1.8,
+            stat: (lvl) => `${Math.round(100 + lvl * 14)}% coppia`,
+          },
+          {
+            id: 'turbo',
+            name: 'Salt & Turbo Hopper',
+            desc: 'Ricarica Turbo più rapida e spargimento sale riscaldato più ampio.',
+            baseCost: 110,
+            mult: 1.8,
+            stat: (lvl) => `${(1.0 + lvl * 0.28).toFixed(1)}× boost`,
+          },
+          {
+            id: 'comboGrace',
+            name: 'Combo Chain Timer',
+            desc: 'Estende il tempo della serie combo e moltiplica le monete.',
+            baseCost: 120,
+            mult: 1.85,
+            stat: (lvl) => `${(2.6 + lvl * 0.55).toFixed(1)}s durata`,
+          },
+          {
+            id: 'heatedBlade',
+            name: 'Heated Copper Edge',
+            desc: 'Taglia i cumuli profondi senza rallentare con bordo in rame caldo.',
+            baseCost: 135,
+            mult: 1.85,
+            stat: (lvl) => `${Math.round(35 + lvl * 15)}% scioglimento`,
+          },
+        ];
+
+        const levels = { bladeWidth: 2, engine: 1, turbo: 1, comboGrace: 1, heatedBlade: 2 };
+        const host = document.getElementById('garage-explorer');
+
+        function calcCost(u, lvl) {
+          return Math.round((u.baseCost * Math.pow(u.mult, lvl)) / 5) * 5;
+        }
+
+        function render() {
+          host.innerHTML = upgrades
+            .map((u) => {
+              const lvl = levels[u.id];
+              const isMax = lvl >= 5;
+              const pips = Array.from({ length: 5 })
+                .map((_, i) => `<span class="pip ${i < lvl ? 'filled' : ''}"></span>`)
+                .join('');
+              const btnText = isMax ? 'Liv. 5 · Reset' : `Liv. ${lvl} → ${lvl + 1} (${calcCost(u, lvl)})`;
+              return `
+                <div class="upgrade-row">
+                  <div>
+                    <div>
+                      <span class="upgrade-name">${u.name}</span>
+                      <span class="upgrade-stat tabular">${u.stat(lvl)}</span>
+                    </div>
+                    <div class="upgrade-desc">${u.desc}</div>
+                    <div class="pips">${pips}</div>
+                  </div>
+                  <button type="button" class="lvl-btn tabular" data-up="${u.id}">${btnText}</button>
+                </div>
+              `;
+            })
+            .join('');
+
+          host.querySelectorAll('[data-up]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-up');
+              levels[id] = (levels[id] + 1) % 6;
+              playUpgradeChime();
+              render();
+            });
+          });
+        }
+
+        render();
+      })();
+
+      // 3. Exact Procedural Web Audio Synth Voices from src/game/audio.ts
+      const PENTATONIC = [
+        { note: 'C4', f: 261.63 },
+        { note: 'D4', f: 293.66 },
+        { note: 'E4', f: 329.63 },
+        { note: 'G4', f: 392.0 },
+        { note: 'A4', f: 440.0 },
+        { note: 'C5', f: 523.25 },
+        { note: 'D5', f: 587.33 },
+        { note: 'E5', f: 659.25 },
+        { note: 'G5', f: 783.99 },
+        { note: 'A5', f: 880.0 },
+        { note: 'C6', f: 1046.5 },
+      ];
+      let audioCtx = null;
+      let pluckIdx = 0;
+
+      function getAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playUpgradeChime() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [392.0, 523.25, 659.25].forEach((freq, i) => {
+          const t = now + i * 0.06;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      document.querySelectorAll('[data-sfx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ctx = getAudio();
+          if (!ctx) return;
+          const sfx = btn.getAttribute('data-sfx');
+          const now = ctx.currentTime;
+
+          if (sfx === 'pluck') {
+            const entry = PENTATONIC[pluckIdx % PENTATONIC.length];
+            pluckIdx++;
+            const badge = document.getElementById('pluck-note');
+            if (badge) badge.textContent = entry.note;
+
+            const osc = ctx.createOscillator();
+            const over = ctx.createOscillator();
+            const g = ctx.createGain();
+            const og = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(entry.f, now);
+            over.type = 'triangle';
+            over.frequency.setValueAtTime(entry.f * 2, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.14, now + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+            og.gain.setValueAtTime(0.0001, now);
+            og.gain.linearRampToValueAtTime(0.04, now + 0.006);
+            og.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+            osc.connect(g);
+            over.connect(og);
+            og.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            over.start(now);
+            osc.stop(now + 0.28);
+            over.stop(now + 0.12);
+          } else if (sfx === 'combo') {
+            [392.0, 523.25, 659.25].forEach((freq, i) => {
+              const t = now + i * 0.055;
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.14, t + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.44);
+            });
+          } else if (sfx === 'drift') {
+            const sub = ctx.createOscillator();
+            const sg = ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(140, now);
+            sub.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+            sg.gain.setValueAtTime(0.24, now);
+            sg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            sub.connect(sg);
+            sg.connect(ctx.destination);
+            sub.start(now);
+            sub.stop(now + 0.2);
+
+            [523.25, 659.25].forEach((freq, i) => {
+              const t = now + i * 0.045;
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.36);
+            });
+          } else if (sfx === 'cocoa') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+              const t = now + i * 0.048;
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.13, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.4);
+            });
+          } else if (sfx === 'boost') {
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(120, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(320, now);
+            filter.frequency.exponentialRampToValueAtTime(1600, now + 0.2);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.1, now + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.3);
+            osc.connect(filter);
+            filter.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.32);
+          } else if (sfx === 'fanfare') {
+            [261.63, 329.63, 392.0, 493.88, 587.33, 783.99].forEach((freq, i) => {
+              const t = now + i * 0.07;
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.12, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.85);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.9);
+            });
+          }
+        });
+      });
+
+      // 4. Live Procedural Canvas Textures from src/game/textures.ts
+      (function renderProceduralTextures() {
+        function rrect(ctx, x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        }
+
+        // Cobblestone
+        const c1 = document.getElementById('tex-cobble');
+        if (c1) {
+          const ctx = c1.getContext('2d');
+          ctx.fillStyle = '#BFB3A5';
+          ctx.fillRect(0, 0, c1.width, c1.height);
+          const pals = ['#E4DCD1', '#DDD3C6', '#EAE2D8', '#D7CCB9', '#E0D6CA'];
+          const cw = 42;
+          const ch = 36;
+          let s = 1337;
+          const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+          for (let r = 0; r < 5; r++) {
+            const off = r % 2 === 0 ? 0 : cw / 2;
+            for (let c = -1; c < 8; c++) {
+              const x = c * cw + off + 3;
+              const y = r * ch + 3;
+              ctx.fillStyle = '#ABA092';
+              rrect(ctx, x, y + 2, cw - 6, ch - 6, 7);
+              ctx.fill();
+              ctx.fillStyle = pals[Math.floor(rnd() * pals.length)];
+              rrect(ctx, x, y, cw - 6, ch - 7, 7);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(255,250,242,0.35)';
+              rrect(ctx, x + 3, y + 2, cw - 12, (ch - 6) * 0.34, 4);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Brick Terracotta
+        const c2 = document.getElementById('tex-brick');
+        if (c2) {
+          const ctx = c2.getContext('2d');
+          ctx.fillStyle = '#EAD7C8';
+          ctx.fillRect(0, 0, c2.width, c2.height);
+          const bw = 54;
+          const bh = 28;
+          let s = 2911;
+          const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+          for (let r = 0; r < 6; r++) {
+            const off = r % 2 === 0 ? 0 : bw / 2;
+            for (let c = -1; c < 6; c++) {
+              const x = c * bw + off + 2.5;
+              const y = r * bh + 2.5;
+              ctx.fillStyle = rnd() > 0.45 ? '#DF9676' : '#D58766';
+              rrect(ctx, x, y, bw - 5, bh - 5, 4);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(255,246,236,0.16)';
+              ctx.fillRect(x + 2, y + 2, bw - 9, 4);
+            }
+          }
+        }
+
+        // Wood Planks
+        const c3 = document.getElementById('tex-wood');
+        if (c3) {
+          const ctx = c3.getContext('2d');
+          ctx.fillStyle = '#C88952';
+          ctx.fillRect(0, 0, c3.width, c3.height);
+          for (let y = 0; y < c3.height; y += 5) {
+            ctx.fillStyle = y % 10 === 0 ? 'rgba(130,74,34,0.15)' : 'rgba(248,212,166,0.11)';
+            ctx.fillRect(0, y, c3.width, 2.5);
+          }
+          ctx.fillStyle = 'rgba(92,52,24,0.36)';
+          for (let i = 1; i < 4; i++) ctx.fillRect(0, (c3.height / 4) * i, c3.width, 3);
+        }
+
+        // Asphalt + Lane Stripe
+        const c4 = document.getElementById('tex-asphalt');
+        if (c4) {
+          const ctx = c4.getContext('2d');
+          ctx.fillStyle = '#6D727A';
+          ctx.fillRect(0, 0, c4.width, c4.height);
+          let s = 4242;
+          const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+          for (let i = 0; i < 1200; i++) {
+            ctx.fillStyle = rnd() > 0.5 ? 'rgba(220,224,230,0.08)' : 'rgba(42,46,52,0.1)';
+            ctx.fillRect(rnd() * c4.width, rnd() * c4.height, 2, 2);
+          }
+          ctx.fillStyle = '#EEE6D8';
+          rrect(ctx, 28, c4.height / 2 - 5, 72, 10, 4);
+          ctx.fill();
+          rrect(ctx, 146, c4.height / 2 - 5, 72, 10, 4);
+          ctx.fill();
+        }
+      })();
+    </script>
+  </body>
+</html>
